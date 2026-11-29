@@ -11,7 +11,7 @@ const SHELL = [
   './fonts/cairo-93eb7989.woff2', './fonts/cairo-39475a8b.woff2', './fonts/cairo-e0637723.woff2',
   './config.js',
   './js/api.js', './js/auth.js', './js/views1.js', './js/views2.js',
-  './js/admin.js', './js/main.js', './js/accounting.js', './js/i18n.js', './js/public.js',
+  './js/admin.js', './js/main.js', './js/accounting.js', './js/sales.js', './js/i18n.js', './js/public.js',
   './manifest.json', './icon-192.png', './icon-512.png'
 ];
 
