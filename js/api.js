@@ -55,6 +55,56 @@
   }
 
 
+
+  // ---- offline write queue ----
+  const QK = 'warshty_queue';
+  function queueAll() { try { return JSON.parse(localStorage.getItem(QK) || '[]'); } catch (_) { return []; } }
+  function queueSave(items) { try { localStorage.setItem(QK, JSON.stringify(items)); } catch (_) {} paintQueue(); }
+  function queueCount() { return queueAll().length; }
+  function paintQueue() {
+    try {
+      const n = queueCount();
+      const el = document.getElementById('queueBar');
+      if (el) {
+        el.innerHTML = n ? `⏳ في ${n} تعديل محفوظ على الجهاز ومستني النت يروح للسيرفر.` : '';
+        el.style.display = n ? '' : 'none';
+      }
+    } catch (_) {}
+  }
+  function queueAdd(fn, args) {
+    const q = queueAll();
+    q.push({ id: 'q' + Date.now() + Math.random().toString(36).slice(2, 7), fn: fn, args: args, ts: Date.now() });
+    queueSave(q);
+  }
+  async function mutate(fn, args) {
+    try { return await rpc(fn, args); }
+    catch (err) {
+      if (!isNetErr(err)) throw err;
+      queueAdd(fn, args);
+      return { queued: true };
+    }
+  }
+  async function flushQueue() {
+    const q = queueAll();
+    if (!q.length || (typeof navigator !== 'undefined' && navigator.onLine === false)) return { flushed: 0, conflicts: 0, left: q.length };
+    const left = []; let flushed = 0, conflicts = 0;
+    for (const item of q) {
+      try {
+        if (item.args && item.args.p_ticket_id && (item.fn === 'update_ticket_fields' || item.fn === 'update_ticket_v2')) {
+          const cur = await rpc('get_ticket_stamp', { p_token: item.args.p_token, p_ticket_id: item.args.p_ticket_id }).catch(() => null);
+          if (cur && cur.updated_at && new Date(cur.updated_at).getTime() > item.ts + 1500) { conflicts++; continue; }
+        }
+        await rpc(item.fn, item.args);
+        flushed++;
+      } catch (err) {
+        if (isNetErr(err)) { left.push(item); }
+        else { conflicts++; }
+      }
+    }
+    queueSave(left);
+    return { flushed: flushed, conflicts: conflicts, left: left.length };
+  }
+
   // ---- offline cache (last good data, per shop session) ----
   const CK = 'warshty_cache_';
   function cacheSet(k, v) { try { localStorage.setItem(CK + k, JSON.stringify({ t: Date.now(), v: v })); } catch (_) {} }
@@ -105,6 +155,7 @@
   window.W = {
     sb, rpc, esc, money, dateAr, timeAr, dateTimeAr, slugify, STATUS,
     token, saveToken, clearToken, cacheSet, cacheGet, isNetErr,
+    mutate, flushQueue, queueCount, paintQueue,
     adminToken, saveAdminToken, clearAdminToken,
     state: { shop: null, member: null, hasAccess: undefined, pendingRequest: false }
   };

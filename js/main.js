@@ -31,6 +31,7 @@
           </div>
           <div class="who" dir="auto">${esc(state.member?.display_name || '')} · ${(() => { const ar = ({ owner: 'صاحب المحل', cashier: 'كاشير', technician: 'فني' })[state.member?.role] || 'موظف'; const en = ({ owner: 'Owner', cashier: 'Cashier', technician: 'Technician' })[state.member?.role] || 'Staff'; return window.I18N ? window.I18N.T(ar, en) : ar; })()}</div>
         </div>
+        <div id="queueBar" class="offline-bar" style="display:none;background:#dbeafe;border-color:#93c5fd;color:#1e3a8a"></div>
         <div id="offlineSlot">${state.offline ? `<div class="offline-bar" id="offlineBar">📴 وضع بدون إنترنت - بتشوف آخر بيانات محفوظة على الجهاز. أي تعديل محتاج نت.</div>` : ''}</div>
         <div id="trialSlot"></div>
         <div id="page"></div>
@@ -70,6 +71,7 @@
       state.pendingRequest = info.pending_request;
       state.offline = false;
       window.W.cacheSet('me', info);
+      window.W.flushQueue().catch(() => {});
       return true;
     } catch (err) {
       // No internet: keep the session and show the last saved data instead of logging out.
@@ -87,6 +89,9 @@
       return false;
     }
   }
+
+  window.addEventListener('online', () => { window.W.flushQueue().then(r => { if (r && r.flushed) { window.W.paintQueue(); } }).catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) window.W.paintQueue(); });
 
   async function route() {
     const h = location.hash || '#/';

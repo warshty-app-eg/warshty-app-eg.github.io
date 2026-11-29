@@ -141,14 +141,14 @@
           const payload = { p_token: token(), p_ticket_id: id };
           payload['p_' + conf.key] = conf.key === 'delivery_due' ? (val || null) : String(val);
           if (conf.key === 'delivery_due') payload.p_delivery_due_set = true;
-          await rpc('update_ticket_fields', payload);
+          afterSave(await window.W.mutate('update_ticket_fields', payload));
         } else {
           const payload = { p_token: token(), p_ticket_id: id };
           if (conf.key === 'price') payload.p_price = Number(val) || 0;
           else if (conf.key === 'cost') payload.p_cost = Number(val) || 0;
           else if (conf.key === 'status') payload.p_status = val;
           else if (conf.key === 'notes') payload.p_notes = val;
-          await rpc('update_ticket_v2', payload);
+          afterSave(await window.W.mutate('update_ticket_v2', payload));
         }
         close();
         renderTicketDetail(el, id);
@@ -289,6 +289,17 @@
     };
   }
 
+  function afterSave(res) {
+    if (!res || !res.queued) return;
+    const d = document.createElement('div');
+    d.className = 'msg ok';
+    d.style.cssText = 'position:fixed;bottom:1rem;left:1rem;right:1rem;z-index:9999;background:#dcfce7;color:#14532d;border:1px solid #86efac;border-radius:12px;padding:.7rem .9rem;font-size:.9rem';
+    d.textContent = 'اتحفظ على الجهاز، وهيروح للسيرفر أول ما النت يرجع.';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 4000);
+    if (window.W.paintQueue) window.W.paintQueue();
+  }
+
   const DEVICE_TYPES = { mobile: 'موبايل', tablet: 'تابلت', watch: 'ساعة', laptop: 'لابتوب', audio: 'سماعات', other: 'أخرى' };
   const EDIT_LABELS = {
     customer_name: 'اسم العميل', customer_phone: 'التليفون', customer_phone2: 'تليفون تاني', serial: 'السيريال (IMEI)',
@@ -308,27 +319,26 @@
     const list = await rpc('list_tickets_v2', { p_token: token() });
     const t = list.find(x => x.id === id);
     if (!t) { el.innerHTML = '<div class="empty"><div class="ic">❌</div>الإيصال مش موجود.</div>'; return; }
-    let techs = [];
-    if (role !== 'technician') { try { techs = await rpc('list_technicians', { p_token: token() }); } catch (_) { techs = []; } }
-    let pays = [];
-    if (canPay) { try { pays = await rpc('list_payments', { p_token: token(), p_ticket_id: id }); } catch (_) { pays = []; } }
-
-    try {
-      const dl = await rpc('get_ticket_delivery', { p_token: token(), p_ticket_id: id });
-      t.delivery_due = dl && dl.delivery_due ? String(dl.delivery_due).slice(0, 10) : '';
-      t.delivered_at = (dl && dl.delivered_at) || null;
-      t.customer_phone2 = (dl && dl.customer_phone2) || '';
-    } catch (_) { t.delivery_due = t.delivery_due || ''; }
-    let perms = {};
-    try { perms = await rpc('get_shop_perms', { p_token: token() }); } catch (_) { perms = {}; }
+    // all of these are independent - fire them together instead of one after another
+    const canSeeEdits = role === 'owner' || role === 'cashier';
+    const [techsR, paysR, dlR, permsR, commentsR, editsR] = await Promise.all([
+      role !== 'technician' ? rpc('list_technicians', { p_token: token() }).catch(() => []) : Promise.resolve([]),
+      canPay ? rpc('list_payments', { p_token: token(), p_ticket_id: id }).catch(() => []) : Promise.resolve([]),
+      rpc('get_ticket_delivery', { p_token: token(), p_ticket_id: id }).catch(() => null),
+      rpc('get_shop_perms', { p_token: token() }).catch(() => ({})),
+      rpc('list_comments', { p_token: token(), p_ticket_id: id }).catch(() => []),
+      canSeeEdits ? rpc('list_ticket_edits', { p_token: token(), p_ticket_id: id }).catch(() => []) : Promise.resolve([])
+    ]);
+    const techs = techsR || [], pays = paysR || [], comments = commentsR || [], edits = editsR || [];
+    const dl = dlR;
+    if (dl) {
+      t.delivery_due = dl.delivery_due ? String(dl.delivery_due).slice(0, 10) : '';
+      t.delivered_at = dl.delivered_at || null;
+      t.customer_phone2 = dl.customer_phone2 || '';
+    } else { t.delivery_due = t.delivery_due || ''; }
+    const perms = permsR || {};
     const permRole = role === 'technician' ? 'technician' : 'cashier';
     const canField = (f) => role === 'owner' || !!((perms[f] || {})[permRole]);
-    let comments = [];
-    try { comments = await rpc('list_comments', { p_token: token(), p_ticket_id: id }); } catch (_) { comments = []; }
-    let edits = [];
-    if (role === 'owner' || role === 'cashier') {
-      try { edits = await rpc('list_ticket_edits', { p_token: token(), p_ticket_id: id }); } catch (_) { edits = []; }
-    }
     const photos = Array.isArray(t.photos) ? t.photos : [];
     const paid = Number(t.paid || 0);
     const rem = Number(t.remaining != null ? t.remaining : (Number(t.price) - paid));
@@ -495,7 +505,7 @@
       const body = cForm.body.value.trim();
       if (!body) return;
       try {
-        await rpc('add_comment', { p_token: token(), p_ticket_id: id, p_body: body });
+        afterSave(await window.W.mutate('add_comment', { p_token: token(), p_ticket_id: id, p_body: body }));
         renderTicketDetail(el, id);
       } catch (err) {
         el.querySelector('#dMsg').innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
@@ -504,7 +514,7 @@
     el.querySelectorAll('[data-delcomment]').forEach(b => b.onclick = async () => {
       if (!confirm('تمسح التعليق ده؟')) return;
       try {
-        await rpc('delete_comment', { p_token: token(), p_comment_id: b.dataset.delcomment });
+        afterSave(await window.W.mutate('delete_comment', { p_token: token(), p_comment_id: b.dataset.delcomment }));
         renderTicketDetail(el, id);
       } catch (err) {
         el.querySelector('#dMsg').innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
@@ -514,7 +524,7 @@
     const dueSave = el.querySelector('#dueSave');
     if (dueSave) dueSave.onclick = async () => {
       try {
-        await rpc('set_ticket_delivery', { p_token: token(), p_ticket_id: id, p_due: el.querySelector('#dueInput').value || null });
+        afterSave(await window.W.mutate('set_ticket_delivery', { p_token: token(), p_ticket_id: id, p_due: el.querySelector('#dueInput').value || null }));
         el.querySelector('#dMsg').innerHTML = '<div class="msg ok">اتحفظ التاريخ ✓</div>';
       } catch (err) {
         el.querySelector('#dMsg').innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
@@ -565,10 +575,11 @@
       e.preventDefault();
       const f = e.target;
       try {
-        await rpc('add_payment_v2', {
+        const pr = await window.W.mutate('add_payment_v2', {
           p_token: token(), p_ticket_id: id, p_amount: Number(f.amount.value) || 0,
           p_method: f.method.value, p_note: f.note.value.trim()
         });
+        afterSave(pr);
         renderTicketDetail(el, id);
       } catch (err) {
         el.querySelector('#dMsg').innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
@@ -577,7 +588,7 @@
     el.querySelectorAll('[data-delpay]').forEach(b => b.onclick = async () => {
       if (!confirm('تمسح الدفعة دي؟')) return;
       try {
-        await rpc('delete_payment_v2', { p_token: token(), p_payment_id: b.dataset.delpay });
+        afterSave(await window.W.mutate('delete_payment_v2', { p_token: token(), p_payment_id: b.dataset.delpay }));
         renderTicketDetail(el, id);
       } catch (err) {
         el.querySelector('#dMsg').innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
@@ -602,9 +613,9 @@
           fp.p_condition = f.condition.value.trim();
           const due = el.querySelector('#dueInput');
           if (due) { fp.p_delivery_due = due.value || null; fp.p_delivery_due_set = true; }
-          await rpc('update_ticket_fields', fp);
+          afterSave(await window.W.mutate('update_ticket_fields', fp));
         }
-        await rpc('update_ticket_v2', payload);
+        afterSave(await window.W.mutate('update_ticket_v2', payload));
         el.querySelector('#dMsg').innerHTML = '<div class="msg ok">اتحفظت التعديلات ✓</div>';
       } catch (err) {
         el.querySelector('#dMsg').innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
