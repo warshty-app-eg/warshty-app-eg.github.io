@@ -6,8 +6,10 @@
   const NAV = [
     { path: 'dashboard', label: 'الرئيسية', ic: '📊', roles: ['owner', 'cashier', 'technician'] },
     { path: 'tickets', label: 'الإيصالات', ic: '🎫', roles: ['owner', 'cashier', 'technician'] },
+    { path: 'sales', label: 'المبيعات', ic: '🛒', roles: ['owner', 'cashier'] },
     { path: 'customers', label: 'العملاء', ic: '👥', roles: ['owner', 'cashier'] },
     { path: 'parts', label: 'المخزون', ic: '📦', roles: ['owner'] },
+    { path: 'accounting', label: 'الحسابات', ic: '📈', roles: ['owner'] },
     { path: 'team', label: 'الفريق', ic: '🧑‍🔧', roles: ['owner'] },
     { path: 'subscription', label: 'الاشتراك', ic: '💳', roles: ['owner'] },
     { path: 'settings', label: 'الإعدادات', ic: '⚙️', roles: ['owner'] },
@@ -158,15 +160,28 @@
 
     root.innerHTML = shell(navItem.path);
     document.getElementById('pageTitle').textContent =
-      sub === 'tickets' && detailId ? 'تفاصيل الإيصال' : navItem.label;
+      sub === 'tickets' && detailId ? 'تفاصيل الإيصال'
+        : sub === 'sales' && detailId === 'new' ? 'بيع جديد'
+        : sub === 'sales' && detailId ? 'فاتورة بيع'
+        : navItem.label;
     document.getElementById('trialSlot').innerHTML = trialBanner();
-    document.getElementById('logoutBtn').onclick = async (e) => {
-      e.preventDefault();
+    const isEn = () => { try { return localStorage.getItem('warshty_lang') === 'en'; } catch (_) { return false; } };
+    const doLogout = async () => {
+      const n = window.W.queueCount ? window.W.queueCount() : 0;
+      const msg = n
+        ? (isEn()
+            ? `There ${n === 1 ? 'is 1 unsynced change' : 'are ' + n + ' unsynced changes'} saved on this device. Logging out discards ${n === 1 ? 'it' : 'them'} for good.\n\nLog out anyway?`
+            : `فيه ${n} تعديل لسه متزامنتش ومحفوظين على الجهاز. لو خرجت هيتشالوا ومش هيرجعوا.\n\nتحب تخرج برضه؟`)
+        : (isEn() ? 'Log out on this device? Your shop code stays saved.' : 'تسجيل الخروج من الجهاز ده؟ كود المحل هيفضل محفوظ.');
+      if (!window.confirm(msg)) return false;
       try { await rpc('logout', { p_token: token() }); } catch (_) {}
       clearToken();
       state.shop = null; state.member = null;
       location.hash = '#/login';
+      return true;
     };
+    window.W.logout = doLogout;
+    document.getElementById('logoutBtn').onclick = (e) => { e.preventDefault(); doLogout(); };
     const burger = document.getElementById('burger');
     const sidebar = document.getElementById('sidebar');
     burger.onclick = () => sidebar.classList.toggle('open');
@@ -178,7 +193,7 @@
       page.innerHTML = `<div class="card"><div class="empty"><div class="ic">🔒</div>الصفحة دي مش من صلاحيتك.</div></div>`;
       return;
     }
-    const gated = ['dashboard', 'tickets', 'customers', 'parts'].includes(sub);
+    const gated = ['dashboard', 'tickets', 'customers', 'parts', 'sales'].includes(sub);
     if (gated && !state.hasAccess) {
       page.innerHTML = `<div class="card"><div class="empty">
         <div class="ic">⏳</div>
@@ -192,11 +207,15 @@
       if (sub === 'dashboard') await window.W.views1.renderDashboard(page);
       else if (sub === 'tickets' && detailId) await window.W.views1.renderTicketDetail(page, detailId);
       else if (sub === 'tickets') await window.W.views1.renderTickets(page);
+      else if (sub === 'sales' && detailId === 'new') await window.W.views4.renderNew(page);
+      else if (sub === 'sales' && detailId) await window.W.views4.renderReceipt(page, detailId);
+      else if (sub === 'sales') await window.W.views4.renderSales(page);
       else if (sub === 'customers') await window.W.views2.renderCustomers(page);
       else if (sub === 'parts') await window.W.views2.renderParts(page);
       else if (sub === 'team') await window.W.views2.renderTeam(page);
       else if (sub === 'subscription') await window.W.views2.renderSubscription(page);
       else if (sub === 'settings') await window.W.views2.renderSettings(page);
+      else if (sub === 'accounting') await window.W.views3.renderAccounting(page);
       else if (sub === 'account') await window.W.views2.renderAccount(page);
       else await window.W.views1.renderDashboard(page);
     } catch (err) {

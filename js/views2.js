@@ -466,7 +466,14 @@
           <div class="field"><label>تأكيد كلمة السر الجديدة</label><input name="new2" type="password" required autocomplete="new-password"></div>
           <button class="btn" type="submit">حفظ كلمة السر</button>
         </form>
+      </div>
+      <div class="card" style="max-width:520px;margin-top:1rem">
+        <h2 style="font-size:1.05rem;margin-bottom:.3rem">الخروج</h2>
+        <div class="hint" style="color:var(--muted);font-size:.83rem;margin-bottom:.9rem">هيخرجك من الجهاز ده بس. كود المحل هيفضل محفوظ عشان تدخل بسرعة المرة الجاية.</div>
+        <button class="btn ghost" id="accLogout" type="button">تسجيل الخروج</button>
       </div>`;
+    const lo = el.querySelector('#accLogout');
+    if (lo) lo.onclick = () => { if (window.W.logout) window.W.logout(); };
     el.querySelector('#pwForm').onsubmit = async (e) => {
       e.preventDefault();
       const f = e.target, msg = el.querySelector('#pwMsg');

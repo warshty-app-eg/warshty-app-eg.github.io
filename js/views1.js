@@ -6,6 +6,15 @@
     el.innerHTML = '<div class="empty">جاري التحميل...</div>';
     const s = await rpc('dashboard_stats', { p_token: token() });
     const recent = await rpc('list_tickets_v2', { p_token: token(), p_limit: 8 });
+    let acc = null;
+    if (state.member && state.member.role === 'owner') {
+      try {
+        const d = new Date(), pad = n => String(n).padStart(2, '0');
+        const from = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-01';
+        const to = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate());
+        acc = await rpc('w_accounting', { p_token: token(), p_from: from, p_to: to });
+      } catch (_) {}
+    }
     el.innerHTML = `
       <div class="stat-grid">
         <div class="stat"><div class="n">${s.open_tickets}</div><div class="l">إيصالات مفتوحة</div></div>
@@ -13,6 +22,7 @@
         <div class="stat"><div class="n">${s.delivered_this_month}</div><div class="l">اتسلمت الشهر ده</div></div>
         ${s.revenue_this_month != null ? `<div class="stat"><div class="n">${money(s.revenue_this_month)}</div><div class="l">إيراد الشهر</div></div>` : ''}
         ${s.total_customers != null ? `<div class="stat"><div class="n">${s.total_customers}</div><div class="l">عميل مسجل</div></div>` : ''}
+        ${acc ? `<div class="stat"><div class="n">${money(acc.profit)}</div><div class="l">صافي ربح الشهر</div></div>` : ''}
         ${s.low_stock != null ? `<div class="stat warn"><div class="n">${s.low_stock}</div><div class="l">قطع تحت الحد الأدنى</div></div>` : ''}
       </div>
       <div class="card">
@@ -420,6 +430,8 @@
           <div class="d"><div class="l">نوع الجهاز</div><div class="v">${esc(DEVICE_TYPES[t.device_type] || t.device_type) || '-'}</div></div>
           <div class="d"><div class="l">العطل</div><div class="v">${esc(t.problem) || '-'}</div></div>
           <div class="d"><div class="l">حالة الجهاز وقت الاستلام</div><div class="v">${esc(t.condition) || '-'}</div></div>
+          ${isOwner ? `<div class="d"><div class="l">التكلفة (قطع)</div><div class="v">${money(Number(t.cost) || 0)}</div></div>
+          <div class="d"><div class="l">الربح</div><div class="v">${money((Number(t.price) || 0) - (Number(t.cost) || 0))}</div></div>` : ''}
           <div class="d"><div class="l">تاريخ الاستلام</div><div class="v">${dateTimeAr(t.created_at)}</div></div>
           <div class="d"><div class="l">تاريخ التسليم</div><div class="v">${t.delivered_at ? 'اتسلمت في ' + dateAr(t.delivered_at) : (t.delivery_due ? 'متوقع ' + dateAr(t.delivery_due) : '-')}</div></div>
           <div class="d"><div class="l">آخر تحديث</div><div class="v">${dateAr(t.updated_at)}</div></div>

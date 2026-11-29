@@ -37,7 +37,7 @@
     "صاحب المحل": "Owner", "كاشير": "Cashier", "فني": "Technician", "موظف": "Staff",
     "تفاصيل الإيصال": "Receipt details", "الصفحة دي مش من صلاحيتك.": "You do not have access to this page.",
     "الصفحة دي لصاحب المحل بس.": "This page is for the shop owner only.",
-    "خروج": "Log out", "دخول": "Log in", "حفظ": "Save", "تعديل": "Edit", "مسح": "Delete",
+    "الخروج": "Log out", "تسجيل الخروج": "Log out", "الحسابات": "Accounting", "صافي ربح الشهر": "Profit this month", "صافي الربح": "Net profit", "إيراد الشهر": "Revenue this month", "تكلفة قطع الغيار": "Parts cost", "المصروفات": "Expenses", "إضافة مصروف": "Add expense", "المحصل نقدًا": "Cash collected", "تكلفة المبيعات": "Sales cost", "مفيش مصروفات الشهر ده.": "No expenses this month.", "هيخرجك من الجهاز ده بس. كود المحل هيفضل محفوظ عشان تدخل بسرعة المرة الجاية.": "Signs you out on this device only. Your shop code stays saved for next time.", "التكلفة (قطع)": "Parts cost", "الربح": "Profit", "النوع": "Type", "المبلغ": "Amount", "خروج": "Log out", "دخول": "Log in", "حفظ": "Save", "تعديل": "Edit", "مسح": "Delete",
     "إيقاف": "Disable", "تشغيل": "Enable", "اختياري": "Optional", "ناقصة": "Low",
     // ---- statuses ----
     "جديدة": "New", "تحت الإصلاح": "In progress", "في انتظار قطع": "Waiting for parts",
