@@ -35,6 +35,7 @@
     BAD_PLAN: 'خطة غير صحيحة',
     NOT_FOUND: 'العنصر مش موجود',
     OWNER_ONLY: 'الصلاحية دي لصاحب المحل بس',
+    STAFF_LIMIT: 'وصلت للحد الأقصى من حسابات الموظفين. عشان تضيف موظف تاني محتاج اشتراك إضافي - كلم الدعم.',
     REQUEST_PENDING: 'في طلب اشتراك مستني المراجعة بالفعل',
     NOT_ALLOWED: 'الإجراء ده مش من صلاحيتك',
     BAD_ROLE: 'الوظيفة دي مش موجودة',
@@ -55,6 +56,36 @@
   }
 
 
+
+
+  // ---- offline subscription guard ----
+  const GK = 'warshty_guard';
+  function guardLoad() { try { return JSON.parse(localStorage.getItem(GK) || 'null'); } catch (_) { return null; } }
+  function guardTouch(info, cfg) {
+    const prev = guardLoad() || {};
+    const now = Date.now();
+    const g = {
+      last_check: now,
+      max_seen: Math.max(prev.max_seen || 0, now),
+      sub_ends_at: (info && info.shop && info.shop.sub_ends_at) || prev.sub_ends_at || null,
+      plan: (info && info.shop && info.shop.plan) || prev.plan || null,
+      has_access: info && info.shop ? info.shop.has_access : (prev.has_access ?? null),
+      grace_days: (cfg && cfg.offline_grace_days) || prev.grace_days || 7,
+      support_wa: (cfg && cfg.support_whatsapp) || prev.support_wa || ''
+    };
+    try { localStorage.setItem(GK, JSON.stringify(g)); } catch (_) {}
+    return g;
+  }
+  function guardState() {
+    const g = guardLoad();
+    if (!g) return { locked: false };
+    const now = Date.now();
+    const grace = (g.grace_days || 7) * 86400000;
+    if (g.max_seen && now < g.max_seen - 2 * 3600000) return { locked: true, reason: 'CLOCK', g: g };
+    if (g.sub_ends_at && g.plan && g.plan !== 'trial' && new Date(g.sub_ends_at).getTime() < now) return { locked: true, reason: 'EXPIRED', g: g };
+    if (g.last_check && now - g.last_check > grace) return { locked: true, reason: 'OFFLINE', g: g };
+    return { locked: false, g: g };
+  }
 
   // ---- offline write queue ----
   const QK = 'warshty_queue';
@@ -155,7 +186,7 @@
   window.W = {
     sb, rpc, esc, money, dateAr, timeAr, dateTimeAr, slugify, STATUS,
     token, saveToken, clearToken, cacheSet, cacheGet, isNetErr,
-    mutate, flushQueue, queueCount, paintQueue,
+    mutate, flushQueue, queueCount, paintQueue, guardTouch, guardState,
     adminToken, saveAdminToken, clearAdminToken,
     state: { shop: null, member: null, hasAccess: undefined, pendingRequest: false }
   };

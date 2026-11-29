@@ -10,7 +10,8 @@
     { path: 'parts', label: 'المخزون', ic: '📦', roles: ['owner'] },
     { path: 'team', label: 'الفريق', ic: '🧑‍🔧', roles: ['owner'] },
     { path: 'subscription', label: 'الاشتراك', ic: '💳', roles: ['owner'] },
-    { path: 'settings', label: 'الإعدادات', ic: '⚙️', roles: ['owner'] }
+    { path: 'settings', label: 'الإعدادات', ic: '⚙️', roles: ['owner'] },
+    { path: 'account', label: 'حسابي', ic: '🔑', roles: ['owner', 'cashier', 'technician'] }
   ];
 
   function shell(activePath) {
@@ -71,6 +72,7 @@
       state.pendingRequest = info.pending_request;
       state.offline = false;
       window.W.cacheSet('me', info);
+      rpc('app_config', {}).then(cfg => window.W.guardTouch(info, cfg)).catch(() => window.W.guardTouch(info, null));
       window.W.flushQueue().catch(() => {});
       return true;
     } catch (err) {
@@ -93,6 +95,34 @@
   window.addEventListener('online', () => { window.W.flushQueue().then(r => { if (r && r.flushed) { window.W.paintQueue(); } }).catch(() => {}); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) window.W.paintQueue(); });
 
+  function renderLock(reason, g) {
+    const wa = (g && g.support_wa) || '';
+    const title = reason === 'EXPIRED' ? 'اشتراك محلك خلص'
+      : reason === 'OFFLINE' ? 'محتاج نت للتأكد من الاشتراك'
+      : 'تاريخ الجهاز مش مظبوط';
+    const body = reason === 'EXPIRED'
+      ? 'الاشتراك انتهى وبياناتك كلها محفوظة. فعّل الاشتراك وارجع كمّل شغلك على طول.'
+      : reason === 'OFFLINE'
+      ? 'الجهاز قعد من غير نت مدة أطول من المسموح، والتطبيق لازم يتأكد من الاشتراك. وصّل النت واضغط تحقق دلوقتي، وكل حاجة محفوظة زي ما هي.'
+      : 'الساعة في الجهاز اتغيرت لوقت قديم. ظبط تاريخ ووقت الموبايل تلقائي وبعدين اضغط تحقق دلوقتي.';
+    root.innerHTML = `
+      <div class="auth-page"><div class="card auth-card" style="text-align:center">
+        <div class="emblem" style="margin:0 auto 1rem">🔒</div>
+        <h1 style="font-size:1.2rem">${title}</h1>
+        <p class="sub" style="margin:.6rem 0 1.2rem">${body}</p>
+        ${wa ? `<a class="btn block" href="https://wa.me/${wa.replace(/\D/g,'')}" target="_blank" rel="noopener">كلم الدعم على واتساب</a><div style="height:.5rem"></div>` : ''}
+        <button class="btn block ghost" id="relockBtn">تحقق دلوقتي</button>
+      </div></div>`;
+    const btn = root.querySelector('#relockBtn');
+    if (btn) btn.onclick = async () => {
+      btn.disabled = true; btn.textContent = 'بنتحقق...';
+      try { await ensureSession(); } catch (_) {}
+      const st = window.W.guardState();
+      if (st.locked) { btn.disabled = false; btn.textContent = 'لسه مش متأكدين - جرب تاني'; }
+      else location.reload();
+    };
+  }
+
   async function route() {
     const h = location.hash || '#/';
     const parts = h.replace(/^#\//, '').split('/');
@@ -114,6 +144,10 @@
       return;
     }
 
+    const gs = window.W.guardState ? window.W.guardState() : { locked: false };
+    if (gs.locked && (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      renderLock(gs.reason, gs.g); return;
+    }
     if (!state.member || state.hasAccess === undefined) {
       if (!(await ensureSession())) return;
     }
@@ -163,6 +197,7 @@
       else if (sub === 'team') await window.W.views2.renderTeam(page);
       else if (sub === 'subscription') await window.W.views2.renderSubscription(page);
       else if (sub === 'settings') await window.W.views2.renderSettings(page);
+      else if (sub === 'account') await window.W.views2.renderAccount(page);
       else await window.W.views1.renderDashboard(page);
     } catch (err) {
       if (err.code === 'SESSION_EXPIRED') {

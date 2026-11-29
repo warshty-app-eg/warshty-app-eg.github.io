@@ -116,10 +116,24 @@
       return;
     }
     el.innerHTML = `
-      <div class="toolbar"><button class="btn" id="addMemBtn">＋ موظف جديد</button></div>
+      <div class="toolbar" style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap">
+        <button class="btn" id="addMemBtn">＋ موظف جديد</button>
+        <span id="staffUsage" class="hint" style="color:var(--muted);font-size:.85rem"></span>
+      </div>
       <div class="card" id="mList"><div class="empty">جاري التحميل...</div></div>`;
     el.querySelector('#addMemBtn').onclick = () => memModal(null);
     load();
+    (async () => {
+      try {
+        const u = await rpc('shop_staff_usage', { p_token: token() });
+        const box = el.querySelector('#staffUsage');
+        if (box) box.textContent = `الموظفين: ${u.used} من ${u.limit}`;
+        if (u.used >= u.limit) {
+          const b = el.querySelector('#addMemBtn');
+          if (b) { b.disabled = true; b.title = 'وصلت للحد الأقصى - محتاج اشتراك إضافي'; }
+        }
+      } catch (_) {}
+    })();
     async function load() {
       const list = await rpc('list_members', { p_token: token() });
       const box = el.querySelector('#mList');
@@ -428,5 +442,48 @@
     };
   }
 
-  window.W.views2 = { renderCustomers, renderParts, renderTeam, renderSubscription, renderSettings };
+  // ---------- my account ----------
+  async function renderAccount(el) {
+    const m = state.member || {};
+    const roleAr = ({ owner: 'صاحب المحل', cashier: 'كاشير', technician: 'فني' })[m.role] || 'موظف';
+    el.innerHTML = `
+      <div class="card" style="max-width:520px">
+        <h2 style="font-size:1.05rem;margin-bottom:.8rem">حسابي</h2>
+        <div class="detail-grid">
+          <div class="d"><div class="l">الاسم</div><div class="v">${esc(m.display_name || '')}</div></div>
+          <div class="d"><div class="l">اسم المستخدم</div><div class="v" dir="ltr">${esc(m.username || '')}</div></div>
+          <div class="d"><div class="l">الوظيفة</div><div class="v">${roleAr}</div></div>
+          <div class="d"><div class="l">المحل</div><div class="v">${esc(state.shop?.name || '')}</div></div>
+        </div>
+      </div>
+      <div class="card" style="max-width:520px;margin-top:1rem">
+        <h2 style="font-size:1.05rem;margin-bottom:.3rem">تغيير كلمة السر</h2>
+        <div class="hint" style="color:var(--muted);font-size:.83rem;margin-bottom:.9rem">6 حروف على الأقل. باقي الأجهزة اللي عليها حسابك هتخرج، والجهاز ده هيفضل داخل.</div>
+        <div id="pwMsg"></div>
+        <form id="pwForm">
+          <div class="field"><label>كلمة السر الحالية</label><input name="old" type="password" required autocomplete="current-password"></div>
+          <div class="field"><label>كلمة السر الجديدة</label><input name="new1" type="password" required autocomplete="new-password"></div>
+          <div class="field"><label>تأكيد كلمة السر الجديدة</label><input name="new2" type="password" required autocomplete="new-password"></div>
+          <button class="btn" type="submit">حفظ كلمة السر</button>
+        </form>
+      </div>`;
+    el.querySelector('#pwForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target, msg = el.querySelector('#pwMsg');
+      if (f.new1.value !== f.new2.value) { msg.innerHTML = '<div class="msg err">كلمتين السر مش زي بعض</div>'; return; }
+      const btn = f.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+      try {
+        await rpc('change_my_password', { p_token: token(), p_old_password: f.old.value, p_new_password: f.new1.value });
+        f.reset();
+        msg.innerHTML = '<div class="msg ok">اتغيرت كلمة السر ✅</div>';
+      } catch (err) {
+        msg.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = 'حفظ كلمة السر';
+      }
+    };
+  }
+
+  window.W.views2 = { renderCustomers, renderParts, renderTeam, renderSubscription, renderSettings, renderAccount };
 })();

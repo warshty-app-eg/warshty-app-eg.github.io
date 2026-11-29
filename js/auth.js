@@ -17,15 +17,21 @@
     root.innerHTML = `
     <div class="auth-page">
       <div class="card auth-card">
-        <div class="emblem">🔧</div>
+        <div class="emblem"><svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><rect x="13" y="6" width="22" height="36" rx="6" fill="none" stroke="#fff" stroke-width="3.2"/><circle cx="24" cy="24" r="6.2" fill="#22a34a"/><path d="M20.6 24.2l2.4 2.6 4.4-4.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h1>أهلًا بعودتك</h1>
         <p class="sub">سجّل دخولك لحساب محلك</p>
         ${errMsg ? `<div class="msg err">${esc(errMsg)}</div>` : ''}
         <form id="loginForm">
+          ${lastSlug ? `
+          <div class="shop-chip" id="shopChip" style="display:flex;align-items:center;gap:.5rem;justify-content:space-between;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:.6rem .8rem;margin-bottom:.9rem">
+            <span>المحل: <b dir="ltr">${esc(lastSlug)}</b></span>
+            <button type="button" class="btn small ghost" id="chShop">تغيير</button>
+          </div>
+          <input type="hidden" name="slug" value="${esc(lastSlug)}">` : `
           <div class="field">
             <label>كود المحل</label>
-            <input name="slug" required value="${esc(lastSlug)}" placeholder="مثال: hima-store" dir="ltr" style="text-align:left">
-          </div>
+            <input name="slug" required placeholder="مثال: hima-store" dir="ltr" style="text-align:left">
+          </div>`}
           <div class="field">
             <label>اسم المستخدم</label>
             <input name="username" required autocomplete="username" dir="ltr" style="text-align:left">
@@ -45,6 +51,19 @@
       </div>
     </div>`;
     eyeBind(root);
+    const chShop = root.querySelector('#chShop');
+    if (chShop) chShop.onclick = () => {
+      const chip = root.querySelector('#shopChip');
+      const hid = root.querySelector('input[name="slug"]');
+      const val = hid.value;
+      chip.remove(); hid.remove();
+      const box = document.createElement('div');
+      box.className = 'field';
+      box.innerHTML = '<label>كود المحل</label><input name="slug" required dir="ltr" style="text-align:left" value="' + esc(val) + '">';
+      const form = root.querySelector('#loginForm');
+      form.insertBefore(box, form.firstChild);
+      box.querySelector('input').focus();
+    };
     root.querySelector('#loginForm').onsubmit = async (e) => {
       e.preventDefault();
       const f = e.target;
@@ -73,7 +92,7 @@
     root.innerHTML = `
     <div class="auth-page">
       <div class="card auth-card">
-        <div class="emblem">🔧</div>
+        <div class="emblem"><svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><rect x="13" y="6" width="22" height="36" rx="6" fill="none" stroke="#fff" stroke-width="3.2"/><circle cx="24" cy="24" r="6.2" fill="#22a34a"/><path d="M20.6 24.2l2.4 2.6 4.4-4.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h1>افتح حساب محلك</h1>
         <p class="sub">14 يوم تجربة مجانية كاملة - من غير بطاقة</p>
         ${errMsg ? `<div class="msg err">${esc(errMsg)}</div>` : ''}
