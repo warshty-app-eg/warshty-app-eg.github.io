@@ -33,6 +33,7 @@
         <table class="rtbl">
           <tr><th>العميل</th><td>${esc(r.customer_name)}</td><th>الحالة</th><td>${STATUS[r.status] || r.status}</td></tr>
           <tr><th>الجهاز</th><td colspan="3">${esc(r.device)}</td></tr>
+          ${r.brand ? `<tr><th>الماركة</th><td colspan="3">${esc(r.brand)}</td></tr>` : ''}
           ${r.serial ? `<tr><th>السيريال (IMEI)</th><td colspan="3" dir="ltr" style="text-align:left">${esc(r.serial)}</td></tr>` : ''}
           ${r.customer_phone2 ? `<tr><th>تليفون تاني</th><td colspan="3" dir="ltr" style="text-align:left">${esc(r.customer_phone2)}</td></tr>` : ''}
           <tr><th>تاريخ الاستلام</th><td>${dateAr(r.received_at || r.created_at)}</td><th>تاريخ التسليم</th><td>${r.delivered_at ? dateAr(r.delivered_at) : (r.delivery_due ? dateAr(r.delivery_due) : '-')}</td></tr>

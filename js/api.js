@@ -46,8 +46,9 @@
     if (error) {
       const m = (error.message || '').match(/[A-Z_]{4,}/);
       const code = m ? m[0] : null;
-      const e = new Error(ERR[code] || 'حصل خطأ، جرب تاني');
-      e.code = code;
+      const net = (typeof navigator !== 'undefined' && navigator.onLine === false) || /fetch|network|load failed|Failed to fetch/i.test(String(error.message || ''));
+      const e = new Error(ERR[code] || (net ? 'محتاج نت عشان تحفظ. جرّب تاني لما النت يرجع.' : 'مش قادر أحفظ التعديل ده. جرّب تاني' + (code ? ' (' + code + ')' : '')));
+      e.code = code; e.raw = error.message;
       throw e;
     }
     return data;

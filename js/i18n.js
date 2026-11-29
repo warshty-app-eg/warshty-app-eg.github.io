@@ -155,7 +155,7 @@
     "واتساب": "WhatsApp",
     "الإيصالات التجريبية مالهاش رقم حقيقي": "Demo receipts have no real number",
     "إيصال تجريبي": "Demo receipt",
-    "العميل": "Customer", "التليفون": "Phone", "الجهاز": "Device", "السيريال (IMEI)": "Serial / IMEI",
+    "العميل": "Customer", "التليفون": "Phone", "الجهاز": "Device", "السيريال (IMEI)": "Serial / IMEI", "الماركة": "Brand", "نوع الجهاز": "Device type", "موبايل": "Mobile", "تابلت": "Tablet", "ساعة": "Watch", "لابتوب": "Laptop", "سماعات": "Earphones", "أخرى": "Other",
     "حالة الجهاز": "Device condition",
     "حالة الجهاز وقت الاستلام": "Device condition on intake",
     "فتحت": "Opened", "آخر تحديث": "Last updated", "الفني المسؤول": "Assigned technician",

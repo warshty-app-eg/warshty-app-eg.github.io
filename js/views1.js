@@ -109,7 +109,9 @@
     const bg = document.createElement('div');
     bg.className = 'modal-bg';
     let inputHtml;
-    if (conf.type === 'select') {
+    if (conf.type === 'dtype') {
+      inputHtml = `<select id="feInput">${Object.entries(DEVICE_TYPES).map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+    } else if (conf.type === 'select') {
       inputHtml = `<select id="feInput">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
     } else if (conf.type === 'textarea') {
       inputHtml = `<textarea id="feInput" rows="3">${esc(cur)}</textarea>`;
@@ -151,9 +153,24 @@
         close();
         renderTicketDetail(el, id);
       } catch (err) {
-        bg.querySelector('#feMsg').innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
+        const lbl = EDIT_LABELS[conf.key] || '';
+        bg.querySelector('#feMsg').innerHTML = `<div class="msg err">${esc(lbl ? lbl + ': ' : '')}${esc(err.message)}</div>`;
       }
     };
+  }
+
+  function suggestList(key) {
+    try {
+      const rows = window.W.cacheGet('tickets') || [];
+      const seen = new Set(); const out = [];
+      for (const r of rows) {
+        const v = (r[key] || '').toString().trim();
+        if (!v || seen.has(v)) continue;
+        seen.add(v); out.push(v);
+        if (out.length >= 60) break;
+      }
+      return out;
+    } catch (_) { return []; }
   }
 
   function ticketModal(el) {
@@ -170,10 +187,19 @@
         </div>
         <div id="custHint"></div>
         <div class="row" style="display:flex;gap:.8rem;flex-wrap:wrap">
-          <div class="field" style="flex:1;min-width:180px"><label>الجهاز *</label><input name="device" required placeholder="مثال: iPhone 12"></div>
+          <div class="field" style="flex:1;min-width:180px"><label>الجهاز *</label><input name="device" list="dlDevice" required placeholder="مثال: iPhone 12"></div>
           <div class="field" style="flex:1;min-width:180px"><label>السيريال (IMEI)</label><input name="serial" dir="ltr" style="text-align:left" placeholder="اختياري"></div>
         </div>
-        <div class="field"><label>العطل</label><input name="problem" placeholder="مثال: شاشة مكسورة"></div>
+        <div class="row" style="display:flex;gap:.8rem;flex-wrap:wrap">
+          <div class="field" style="flex:1;min-width:150px"><label>الماركة</label><input name="brand" list="dlBrand" placeholder="مثال: Samsung"></div>
+          <div class="field" style="flex:1;min-width:150px"><label>نوع الجهاز</label>
+            <select name="device_type"><option value="">—</option>${Object.entries(DEVICE_TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+          </div>
+        </div>
+        <datalist id="dlBrand">${suggestList('brand').map(v => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+        <div class="field"><label>العطل</label><input name="problem" list="dlProblem" placeholder="مثال: شاشة مكسورة"></div>
+        <datalist id="dlDevice">${suggestList('device').map(v => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+        <datalist id="dlProblem">${suggestList('problem').map(v => `<option value="${esc(v)}"></option>`).join('')}</datalist>
         <div class="field"><label>حالة الجهاز وقت الاستلام</label>
           <textarea name="condition" rows="2" placeholder="مثال: الجهاز سليم، خدش على الظهر، الشاشة مكسورة"></textarea>
         </div>
@@ -236,11 +262,15 @@
           p_problem: f.problem.value.trim(), p_price: Number(f.price.value) || 0,
           p_notes: f.notes.value.trim(), p_condition: f.condition.value.trim()
         });
-        if (f.serial && f.serial.value.trim()) {
-          try { await rpc('update_ticket_fields', { p_token: token(), p_ticket_id: t.id, p_serial: f.serial.value.trim() }); } catch (_) {}
-        }
-        if (f.customer_phone2 && f.customer_phone2.value.trim()) {
-          try { await rpc('update_ticket_fields', { p_token: token(), p_ticket_id: t.id, p_customer_phone2: f.customer_phone2.value.trim() }); } catch (_) {}
+        {
+          const extra = { p_token: token(), p_ticket_id: t.id };
+          if (f.serial && f.serial.value.trim()) extra.p_serial = f.serial.value.trim();
+          if (f.customer_phone2 && f.customer_phone2.value.trim()) extra.p_customer_phone2 = f.customer_phone2.value.trim();
+          if (f.brand && f.brand.value.trim()) extra.p_brand = f.brand.value.trim();
+          if (f.device_type && f.device_type.value) extra.p_device_type = f.device_type.value;
+          if (Object.keys(extra).length > 2) {
+            try { await rpc('update_ticket_fields', extra); } catch (err) { console.warn('extra fields not saved', err.message); }
+          }
         }
         if (f.delivery_due && f.delivery_due.value) {
           try { await rpc('set_ticket_delivery', { p_token: token(), p_ticket_id: t.id, p_due: f.delivery_due.value }); } catch (_) {}
@@ -259,9 +289,11 @@
     };
   }
 
+  const DEVICE_TYPES = { mobile: 'موبايل', tablet: 'تابلت', watch: 'ساعة', laptop: 'لابتوب', audio: 'سماعات', other: 'أخرى' };
   const EDIT_LABELS = {
-    customer_name: 'اسم العميل', customer_phone: 'التليفون', customer_phone2: 'تليفون تاني',
-    device: 'الجهاز', problem: 'العطل', condition: 'حالة الجهاز', delivery_due: 'تاريخ التسليم'
+    customer_name: 'اسم العميل', customer_phone: 'التليفون', customer_phone2: 'تليفون تاني', serial: 'السيريال (IMEI)',
+    device: 'الجهاز', problem: 'العطل', condition: 'حالة الجهاز', delivery_due: 'تاريخ التسليم',
+    brand: 'الماركة', device_type: 'نوع الجهاز'
   };
   const PAY_METHODS = { cash: 'نقدي', vodafone_cash: 'فودافون كاش', instapay: 'انستاباي', bank: 'تحويل بنكي', other: 'غير ذلك' };
 
@@ -273,7 +305,7 @@
     const canEditNotes = role !== 'technician';
     const canPay = role !== 'technician';
     const canEditText = role === 'owner' || role === 'cashier';
-    const list = await rpc('list_tickets', { p_token: token() });
+    const list = await rpc('list_tickets_v2', { p_token: token() });
     const t = list.find(x => x.id === id);
     if (!t) { el.innerHTML = '<div class="empty"><div class="ic">❌</div>الإيصال مش موجود.</div>'; return; }
     let techs = [];
@@ -322,6 +354,8 @@
           ${t.customer_phone2 ? `<div class="d"><div class="l">تليفون تاني</div><div class="v" dir="ltr">${esc(t.customer_phone2)}</div></div>` : ''}
           <div class="d"><div class="l">الجهاز</div><div class="v">${esc(t.device)}</div></div>
           <div class="d"><div class="l">السيريال (IMEI)</div><div class="v" dir="ltr">${esc(t.serial) || '-'}</div></div>
+          <div class="d"><div class="l">الماركة</div><div class="v">${esc(t.brand) || '-'}</div></div>
+          <div class="d"><div class="l">نوع الجهاز</div><div class="v">${esc(DEVICE_TYPES[t.device_type] || t.device_type) || '-'}</div></div>
           <div class="d"><div class="l">العطل</div><div class="v">${esc(t.problem) || '-'}</div></div>
           <div class="d"><div class="l">حالة الجهاز وقت الاستلام</div><div class="v">${esc(t.condition) || '-'}</div></div>
           <div class="d"><div class="l">تاريخ الاستلام</div><div class="v">${dateTimeAr(t.created_at)}</div></div>
@@ -431,6 +465,8 @@
       'تليفون تاني': { key: 'customer_phone2', type: 'text', dir: 'ltr', rpc: 'fields', can: true, perm: 'customer_phone2' },
       'الجهاز': { key: 'device', type: 'text', rpc: 'fields', can: true, required: true, perm: 'device' },
       'السيريال (IMEI)': { key: 'serial', type: 'text', dir: 'ltr', rpc: 'fields', can: true, perm: 'serial' },
+      'الماركة': { key: 'brand', type: 'text', rpc: 'fields', can: true, perm: 'device' },
+      'نوع الجهاز': { key: 'device_type', type: 'dtype', rpc: 'fields', can: true, perm: 'device' },
       'العطل': { key: 'problem', type: 'textarea', rpc: 'fields', can: true, perm: 'problem' },
       'حالة الجهاز وقت الاستلام': { key: 'condition', type: 'textarea', rpc: 'fields', can: true, perm: 'condition' },
       'تاريخ التسليم': { key: 'delivery_due', type: 'date', rpc: 'fields', can: true, perm: 'dates' },
@@ -660,6 +696,8 @@
       <table class="rtbl">
         <tr><th>العميل</th><td>${esc(t.customer_name)}</td><th>التليفون</th><td dir="ltr" style="text-align:right">${esc(t.customer_phone) || '-'}</td></tr>
         <tr><th>الجهاز</th><td>${esc(t.device)}</td><th>الحالة</th><td>${STATUS[t.status] || t.status}</td></tr>
+        ${t.brand ? `<tr><th>الماركة</th><td colspan="3">${esc(t.brand)}</td></tr>` : ''}
+        ${t.device_type ? `<tr><th>نوع الجهاز</th><td colspan="3">${esc(DEVICE_TYPES[t.device_type] || t.device_type)}</td></tr>` : ''}
         ${t.serial ? `<tr><th>السيريال (IMEI)</th><td colspan="3" dir="ltr" style="text-align:left">${esc(t.serial)}</td></tr>` : ''}
         ${t.customer_phone2 ? `<tr><th>تليفون تاني</th><td colspan="3" dir="ltr" style="text-align:left">${esc(t.customer_phone2)}</td></tr>` : ''}
         <tr><th>العطل</th><td colspan="3">${esc(t.problem) || '-'}</td></tr>
