@@ -1,0 +1,183 @@
+// main.js - router + app shell
+(function () {
+  const { esc, rpc, token, clearToken, state, dateAr } = window.W;
+  const root = document.getElementById('root');
+
+  const NAV = [
+    { path: 'dashboard', label: 'الرئيسية', ic: '📊', roles: ['owner', 'cashier', 'technician'] },
+    { path: 'tickets', label: 'الإيصالات', ic: '🎫', roles: ['owner', 'cashier', 'technician'] },
+    { path: 'customers', label: 'العملاء', ic: '👥', roles: ['owner', 'cashier'] },
+    { path: 'parts', label: 'المخزون', ic: '📦', roles: ['owner'] },
+    { path: 'team', label: 'الفريق', ic: '🧑‍🔧', roles: ['owner'] },
+    { path: 'subscription', label: 'الاشتراك', ic: '💳', roles: ['owner'] },
+    { path: 'settings', label: 'الإعدادات', ic: '⚙️', roles: ['owner'] }
+  ];
+
+  function shell(activePath) {
+    return `
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">🔧 ورشتي</div>
+        <div class="shop-name">${esc(state.shop?.name || '')}</div>
+        ${NAV.filter(n => !n.roles || n.roles.includes(state.member?.role)).map(n => `<a class="nav ${activePath === n.path ? 'on' : ''}" href="#/app/${n.path === 'dashboard' ? '' : n.path}">${n.ic} ${n.label}</a>`).join('')}
+        <div class="spacer"></div>
+        <a class="nav" href="#" id="logoutBtn">🚪 خروج</a>
+      </aside>
+      <div class="main">
+        <div class="topbar">
+          <div style="display:flex;align-items:center;gap:.6rem">
+            <button class="burger" id="burger">☰</button>
+            <h1 id="pageTitle"></h1>
+          </div>
+          <div class="who" dir="auto">${esc(state.member?.display_name || '')} · ${(() => { const ar = ({ owner: 'صاحب المحل', cashier: 'كاشير', technician: 'فني' })[state.member?.role] || 'موظف'; const en = ({ owner: 'Owner', cashier: 'Cashier', technician: 'Technician' })[state.member?.role] || 'Staff'; return window.I18N ? window.I18N.T(ar, en) : ar; })()}</div>
+        </div>
+        <div id="offlineSlot">${state.offline ? `<div class="offline-bar" id="offlineBar">📴 وضع بدون إنترنت - بتشوف آخر بيانات محفوظة على الجهاز. أي تعديل محتاج نت.</div>` : ''}</div>
+        <div id="trialSlot"></div>
+        <div id="page"></div>
+      </div>
+    </div>`;
+  }
+
+  function trialBanner() {
+    if (!state.shop) return '';
+    if (state.shop.plan === 'trial') {
+      const left = Math.max(0, Math.ceil((new Date(state.shop.trial_ends_at) - Date.now()) / 86400000));
+      if (left > 0 && left <= 5) {
+        return `<div class="trial-banner">⏳ فاضل ${left} يوم على نهاية تجربتك المجانية. <a href="#/app/subscription">فعّل اشتراكك</a></div>`;
+      }
+      if (left <= 0) {
+        return `<div class="msg err">التجربة المجانية خلصت. <a href="#/app/subscription">فعّل اشتراكك</a> عشان تكمل شغلك.</div>`;
+      }
+    } else if (state.shop.sub_ends_at) {
+      const days = Math.ceil((new Date(state.shop.sub_ends_at) - Date.now()) / 86400000);
+      if (days <= 0) {
+        return `<div class="msg err">اشتراكك انتهى. <a href="#/app/subscription">جدّد اشتراكك</a> عشان تكمل شغلك.</div>`;
+      }
+      if (days <= 7) {
+        return `<div class="trial-banner">⏳ اشتراكك بينتهي بعد ${days} يوم. <a href="#/app/subscription">جدّد اشتراكك</a></div>`;
+      }
+    }
+    return '';
+  }
+
+  async function ensureSession() {
+    if (!token()) { location.hash = '#/login'; return false; }
+    try {
+      const info = await rpc('me', { p_token: token() });
+      state.shop = info.shop;
+      state.member = info.member;
+      state.hasAccess = info.shop.has_access;
+      state.pendingRequest = info.pending_request;
+      state.offline = false;
+      window.W.cacheSet('me', info);
+      return true;
+    } catch (err) {
+      // No internet: keep the session and show the last saved data instead of logging out.
+      const cached = window.W.cacheGet('me');
+      if (window.W.isNetErr(err) && cached && cached.member) {
+        state.shop = cached.shop;
+        state.member = cached.member;
+        state.hasAccess = cached.shop.has_access;
+        state.pendingRequest = cached.pending_request;
+        state.offline = true;
+        return true;
+      }
+      clearToken();
+      location.hash = '#/login';
+      return false;
+    }
+  }
+
+  async function route() {
+    const h = location.hash || '#/';
+    const parts = h.replace(/^#\//, '').split('/');
+
+    if (parts[0] === 'admin') {
+      if (window.W.adminToken()) window.W.admin.renderAdmin(root);
+      else window.W.admin.renderAdminLogin(root);
+      return;
+    }
+    if (parts[0] === 'login') { window.W.auth.renderLogin(root); return; }
+    if (parts[0] === 'signup') { window.W.auth.renderSignup(root); return; }
+
+    if (parts[0] !== 'app') {
+      if (token()) {
+        if (await ensureSession()) { location.hash = '#/app'; }
+      } else {
+        location.hash = '#/login';
+      }
+      return;
+    }
+
+    if (!state.member || state.hasAccess === undefined) {
+      if (!(await ensureSession())) return;
+    }
+
+    const sub = parts[1] || 'dashboard';
+    const detailId = parts[2];
+    const navItem = NAV.find(n => n.path === sub) || NAV[0];
+
+    root.innerHTML = shell(navItem.path);
+    document.getElementById('pageTitle').textContent =
+      sub === 'tickets' && detailId ? 'تفاصيل الإيصال' : navItem.label;
+    document.getElementById('trialSlot').innerHTML = trialBanner();
+    document.getElementById('logoutBtn').onclick = async (e) => {
+      e.preventDefault();
+      try { await rpc('logout', { p_token: token() }); } catch (_) {}
+      clearToken();
+      state.shop = null; state.member = null;
+      location.hash = '#/login';
+    };
+    const burger = document.getElementById('burger');
+    const sidebar = document.getElementById('sidebar');
+    burger.onclick = () => sidebar.classList.toggle('open');
+    sidebar.querySelectorAll('a.nav').forEach(a => a.addEventListener('click', () => sidebar.classList.remove('open')));
+
+    const page = document.getElementById('page');
+    const allowed = !navItem.roles || navItem.roles.includes(state.member?.role);
+    if (!allowed) {
+      page.innerHTML = `<div class="card"><div class="empty"><div class="ic">🔒</div>الصفحة دي مش من صلاحيتك.</div></div>`;
+      return;
+    }
+    const gated = ['dashboard', 'tickets', 'customers', 'parts'].includes(sub);
+    if (gated && !state.hasAccess) {
+      page.innerHTML = `<div class="card"><div class="empty">
+        <div class="ic">⏳</div>
+        التجربة المجانية خلصت وبياناتك محفوظة بالكامل.<br><br>
+        <a class="btn" href="#/app/subscription">فعّل اشتراكك</a>
+      </div></div>`;
+      return;
+    }
+
+    try {
+      if (sub === 'dashboard') await window.W.views1.renderDashboard(page);
+      else if (sub === 'tickets' && detailId) await window.W.views1.renderTicketDetail(page, detailId);
+      else if (sub === 'tickets') await window.W.views1.renderTickets(page);
+      else if (sub === 'customers') await window.W.views2.renderCustomers(page);
+      else if (sub === 'parts') await window.W.views2.renderParts(page);
+      else if (sub === 'team') await window.W.views2.renderTeam(page);
+      else if (sub === 'subscription') await window.W.views2.renderSubscription(page);
+      else if (sub === 'settings') await window.W.views2.renderSettings(page);
+      else await window.W.views1.renderDashboard(page);
+    } catch (err) {
+      if (err.code === 'SESSION_EXPIRED') {
+        clearToken(); state.member = null;
+        location.hash = '#/login';
+        return;
+      }
+      if (err.code === 'SUBSCRIPTION_REQUIRED') {
+        state.hasAccess = false;
+        page.innerHTML = `<div class="card"><div class="empty">
+          <div class="ic">⏳</div>
+          التجربة المجانية خلصت وبياناتك محفوظة بالكامل.<br><br>
+          <a class="btn" href="#/app/subscription">فعّل اشتراكك</a>
+        </div></div>`;
+        return;
+      }
+      page.innerHTML = `<div class="card"><div class="msg err">${esc(err.message)}</div></div>`;
+    }
+  }
+
+  window.addEventListener('hashchange', route);
+  route();
+})();
