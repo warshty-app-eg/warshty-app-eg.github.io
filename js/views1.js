@@ -75,6 +75,12 @@
     }
     const box = document.querySelector('#tList');
     if (!box) return;
+    const locals = (window.W.localTickets ? window.W.localTickets() : []).map(r => ({
+      id: r.local_id, ticket_no: '—', customer_name: r.customer_name, customer_phone: r.customer_phone,
+      device: r.device, status: 'new', price: r.price, paid: 0, remaining: r.price,
+      created_at: r.created_at, notes: r.notes, local: true
+    }));
+    if (locals.length && !tFilter.search && !tFilter.status) list = locals.concat(list);
     if (!list.length) {
       box.innerHTML = `<div class="empty"><div class="ic">🔍</div>مفيش إيصالات مطابقة.</div>`;
       return;
@@ -83,7 +89,7 @@
       box.innerHTML = `<div class="tcards">${list.map(t => `
         <div class="tcard" onclick="location.hash='#/app/tickets/${t.id}'">
           <div class="tc-top">
-            <span class="tc-no">#${t.ticket_no}</span>
+            <span class="tc-no">${t.local ? '⏳ مستني نت' : '#' + t.ticket_no}</span>
             <span class="badge b-${t.status}">${STATUS[t.status] || t.status}</span>
           </div>
           <div class="tc-name">${esc(t.customer_name)}</div>
@@ -256,6 +262,30 @@
       const btn = bg.querySelector('#mSave');
       btn.disabled = true;
       try {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          const local_id = 'local-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          const rec = {
+            local_id: local_id, created_at: new Date().toISOString(),
+            customer_name: f.customer_name.value.trim(), customer_phone: f.customer_phone.value.trim(),
+            customer_phone2: (f.customer_phone2 && f.customer_phone2.value.trim()) || '',
+            device: f.device.value.trim(), serial: (f.serial && f.serial.value.trim()) || '',
+            brand: (f.brand && f.brand.value.trim()) || '', device_type: (f.device_type && f.device_type.value) || '',
+            problem: f.problem.value.trim(), condition: f.condition.value.trim(),
+            notes: f.notes.value.trim(), price: Number(f.price.value) || 0,
+            delivery_due: (f.delivery_due && f.delivery_due.value) || ''
+          };
+          window.W.localAdd(rec);
+          await window.W.mutate('__create_ticket', Object.assign({ p_token: token() }, rec));
+          bg.remove();
+          setTimeout(() => afterSave({ queued: true }), 200);
+          if (location.hash === '#/app/tickets') {
+            const pg = document.querySelector('#page');
+            if (pg) window.W.views1.renderTickets(pg);
+          } else {
+            location.hash = '#/app/tickets';
+          }
+          return;
+        }
         const t = await rpc('create_ticket', {
           p_token: token(), p_customer_name: f.customer_name.value.trim(),
           p_customer_phone: f.customer_phone.value.trim(), p_device: f.device.value.trim(),
@@ -309,6 +339,28 @@
   const PAY_METHODS = { cash: 'نقدي', vodafone_cash: 'فودافون كاش', instapay: 'انستاباي', bank: 'تحويل بنكي', other: 'غير ذلك' };
 
   async function renderTicketDetail(el, id) {
+    if (String(id).indexOf('local-') === 0) {
+      const r = (window.W.localTickets() || []).find(x => x.local_id === id);
+      if (!r) { el.innerHTML = '<div class="empty"><div class="ic">❌</div>الإيصال مش موجود.</div>'; return; }
+      el.innerHTML = `
+        <div class="card">
+          <div class="msg ok" style="margin-bottom:1rem">⏳ الإيصال ده محفوظ على الجهاز ولسه مش متزامن. هيتسجل بالسيرفر وياخد رقم إيصال أول ما النت يرجع.</div>
+          <div class="detail-grid">
+            <div class="d"><div class="l">العميل</div><div class="v">${esc(r.customer_name)}</div></div>
+            <div class="d"><div class="l">التليفون</div><div class="v" dir="ltr">${esc(r.customer_phone) || '-'}</div></div>
+            <div class="d"><div class="l">الجهاز</div><div class="v">${esc(r.device)}</div></div>
+            <div class="d"><div class="l">الماركة</div><div class="v">${esc(r.brand) || '-'}</div></div>
+            <div class="d"><div class="l">نوع الجهاز</div><div class="v">${esc(DEVICE_TYPES[r.device_type] || r.device_type) || '-'}</div></div>
+            <div class="d"><div class="l">السيريال (IMEI)</div><div class="v" dir="ltr">${esc(r.serial) || '-'}</div></div>
+            <div class="d"><div class="l">العطل</div><div class="v">${esc(r.problem) || '-'}</div></div>
+            <div class="d"><div class="l">حالة الجهاز وقت الاستلام</div><div class="v">${esc(r.condition) || '-'}</div></div>
+            <div class="d"><div class="l">السعر</div><div class="v">${money(r.price)}</div></div>
+            <div class="d"><div class="l">ملاحظات</div><div class="v">${esc(r.notes) || '-'}</div></div>
+          </div>
+          <div style="margin-top:1rem"><a class="btn ghost" href="#/app/tickets">← رجوع</a></div>
+        </div>`;
+      return;
+    }
     el.innerHTML = '<div class="empty">جاري التحميل...</div>';
     const role = state.member?.role || 'owner';
     const isOwner = role === 'owner';

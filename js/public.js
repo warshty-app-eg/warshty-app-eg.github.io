@@ -17,7 +17,7 @@
     const paid = Number(r.paid || 0), rem = Number(r.remaining || 0);
     box.innerHTML = `
       <div class="pub-bar">
-        <span class="brand">🔧 ورشتي</span>
+        <span class="brand" style="display:inline-flex;align-items:center;gap:.5rem"><span style="width:26px;height:26px;border-radius:999px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block"><rect x="6.6" y="2.6" width="10.8" height="18.8" rx="2.6" fill="none" stroke="#1d4ed8" stroke-width="1.9"/><path d="M9.6 12.3l2 2 3.5-4.1" fill="none" stroke="#16a34a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span> ورشتي</span>
         <button class="btn small" id="pPrint">🖨 طباعة</button>
       </div>
       <div class="rsheet" id="sheet">

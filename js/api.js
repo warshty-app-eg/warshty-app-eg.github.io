@@ -115,6 +115,29 @@
       return { queued: true };
     }
   }
+  const LK = 'warshty_local_tickets';
+  function localTickets() { try { return JSON.parse(localStorage.getItem(LK) || '[]'); } catch (_) { return []; } }
+  function localSave(items) { try { localStorage.setItem(LK, JSON.stringify(items)); } catch (_) {} }
+  function localAdd(t) { const a = localTickets(); a.unshift(t); localSave(a); }
+  function localRemove(localId) { localSave(localTickets().filter(x => x.local_id !== localId)); }
+  async function flushOne(item) {
+    if (item.fn !== '__create_ticket') return rpc(item.fn, item.args);
+    const a = item.args;
+    const t = await rpc('create_ticket', {
+      p_token: a.p_token, p_customer_name: a.customer_name, p_customer_phone: a.customer_phone,
+      p_device: a.device, p_problem: a.problem, p_price: a.price, p_notes: a.notes, p_condition: a.condition
+    });
+    const extra = { p_token: a.p_token, p_ticket_id: t.id };
+    if (a.serial) extra.p_serial = a.serial;
+    if (a.customer_phone2) extra.p_customer_phone2 = a.customer_phone2;
+    if (a.brand) extra.p_brand = a.brand;
+    if (a.device_type) extra.p_device_type = a.device_type;
+    if (Object.keys(extra).length > 2) { try { await rpc('update_ticket_fields', extra); } catch (_) {} }
+    if (a.delivery_due) { try { await rpc('set_ticket_delivery', { p_token: a.p_token, p_ticket_id: t.id, p_due: a.delivery_due }); } catch (_) {} }
+    localRemove(a.local_id);
+    return t;
+  }
+
   async function flushQueue() {
     const q = queueAll();
     if (!q.length || (typeof navigator !== 'undefined' && navigator.onLine === false)) return { flushed: 0, conflicts: 0, left: q.length };
@@ -125,7 +148,7 @@
           const cur = await rpc('get_ticket_stamp', { p_token: item.args.p_token, p_ticket_id: item.args.p_ticket_id }).catch(() => null);
           if (cur && cur.updated_at && new Date(cur.updated_at).getTime() > item.ts + 1500) { conflicts++; continue; }
         }
-        await rpc(item.fn, item.args);
+        await flushOne(item);
         flushed++;
       } catch (err) {
         if (isNetErr(err)) { left.push(item); }
@@ -187,6 +210,7 @@
     sb, rpc, esc, money, dateAr, timeAr, dateTimeAr, slugify, STATUS,
     token, saveToken, clearToken, cacheSet, cacheGet, isNetErr,
     mutate, flushQueue, queueCount, paintQueue, guardTouch, guardState,
+    localTickets, localAdd, localRemove,
     adminToken, saveAdminToken, clearAdminToken,
     state: { shop: null, member: null, hasAccess: undefined, pendingRequest: false }
   };

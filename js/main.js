@@ -18,7 +18,7 @@
     return `
     <div class="app-shell">
       <aside class="sidebar" id="sidebar">
-        <div class="brand">🔧 ورشتي</div>
+        <div class="brand" style="display:flex;align-items:center;gap:.5rem"><span style="width:26px;height:26px;border-radius:999px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block"><rect x="6.6" y="2.6" width="10.8" height="18.8" rx="2.6" fill="none" stroke="#1d4ed8" stroke-width="1.9"/><path d="M9.6 12.3l2 2 3.5-4.1" fill="none" stroke="#16a34a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span> ورشتي</div>
         <div class="shop-name">${esc(state.shop?.name || '')}</div>
         ${NAV.filter(n => !n.roles || n.roles.includes(state.member?.role)).map(n => `<a class="nav ${activePath === n.path ? 'on' : ''}" href="#/app/${n.path === 'dashboard' ? '' : n.path}">${n.ic} ${n.label}</a>`).join('')}
         <div class="spacer"></div>
