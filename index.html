@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ورشتي - برنامج إدارة محل الصيانة | إيصالات إصلاح، عملاء، مخزون</title>
+<meta name="description" content="ورشتي برنامج عربي لإدارة محال صيانة الموبايلات والإلكترونيات: إيصالات إصلاح، ملفات عملاء، مخزون قطع غيار، وحسابات للموظفين. جرّب مجانًا 14 يوم.">
+<meta name="keywords" content="برنامج محل صيانة, إدارة محل موبايلات, إيصالات صيانة, برنامج صيانة عربي, مخزون قطع غيار, POS صيانة">
+<meta property="og:title" content="ورشتي - برنامج إدارة محل الصيانة">
+<meta property="og:description" content="كل شغل المحل في مكان واحد: إيصالات، عملاء، مخزون، وموظفين. جرّب مجانًا 14 يوم.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=2026-11-29-6">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+<script>
+(function () {
+  window.APP_VERSION = '2026-11-29-6';
+  // auto cache-bust: if the deployed version differs, reload once with a fresh URL
+  try {
+    fetch('version.json?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.v || d.v === window.APP_VERSION) return;
+      var key = 'wv_' + d.v;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      var u = location.pathname + '?v=' + encodeURIComponent(d.v) + location.hash;
+      location.replace(u);
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e3a8a">
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(window.APP_VERSION || 'v1'), { scope: './' }).catch(function () {});
+  });
+})();
+</script>
+</head>
+<body>
+
+<header class="lp-hero">
+  <nav class="lp-nav">
+    <span class="lp-logo"><span class="mark">🔧</span> ورشتي</span>
+    <span class="actions">
+      <a href="#features">المميزات</a>
+      <a href="#pricing">الأسعار</a>
+      <a href="#faq">الأسئلة</a>
+      <a class="btn light" href="app.html#/login" style="background:#fff;color:var(--blue-2)">دخول</a>
+    </span>
+  </nav>
+  <h1>محلك كله في مكان واحد</h1>
+  <p>ورشتي برنامج عربي بسيط لمحال صيانة الموبايلات والإلكترونيات: إيصالات الإصلاح، العملاء، مخزون قطع الغيار، وحسابات الموظفين - من الموبايل أو الكمبيوتر.</p>
+  <div class="cta-row">
+    <a class="btn light big" href="app.html#/signup">ابدأ تجربتك المجانية</a>
+    <a class="btn outline big" href="#pricing">شوف الأسعار</a>
+    <a class="btn outline big wa-sub" hidden target="_blank" rel="noopener">اشترك على واتساب</a>
+  </div>
+  <p style="margin-top:1rem;font-size:.9rem;opacity:.85">14 يوم مجانًا - من غير بطاقة ولا التزام</p>
+</header>
+
+<section class="lp-section" id="features">
+  <h2>كل اللي محتاجه عشان تدير محلك</h2>
+  <p class="sub">مصمم لشغل محال الصيانة اليومي، مش برنامج محاسبة معقد.</p>
+  <div class="feat-grid">
+    <div class="feat"><div class="ic">🎫</div><h3>إيصالات إصلاح مرقمة</h3><p>سجل الجهاز والعطل والسعر لكل عميل، وتابع الحالة: جديد، تحت الإصلاح، في انتظار قطع، تم، اتسلم.</p></div>
+    <div class="feat"><div class="ic">👥</div><h3>ملفات العملاء</h3><p>اسم ورقم كل عميل محفوظ، مع عدد زياراته وإجمالي مصاريفه عندك.</p></div>
+    <div class="feat"><div class="ic">📦</div><h3>مخزون قطع الغيار</h3><p>كميات وأسعار شراء وبيع، وتنبيه تلقائي لما القطعة تقل عن الحد الأدنى.</p></div>
+    <div class="feat"><div class="ic">🧑‍🔧</div><h3>حسابات للموظفين</h3><p>كل موظف ليه يوزر نيم وباسوورد خاصة، وإنت تتحكم في حساباتهم وتوقفها وقت ما تحب.</p></div>
+    <div class="feat"><div class="ic">📊</div><h3>لوحة متابعة يومية</h3><p>الإيصالات المفتوحة، إيراد الشهر، والقطع الناقصة - في شاشة واحدة.</p></div>
+    <div class="feat"><div class="ic">📱</div><h3>شغال على أي جهاز</h3><p>من المتصفح مباشرة، على الموبايل والكمبيوتر، من غير تحميل أو تثبيت.</p></div>
+    <div class="feat"><div class="ic">🖨️</div><h3>طباعة الإيصال للعميل</h3><p>اطبع إيصال استلام الجهاز بمقاس A4 بضغطة واحدة، من الموبايل أو الكمبيوتر، وبيانات محلك وشروطك عليه.</p></div>
+  </div>
+</section>
+
+<section class="lp-section" id="pricing" style="padding-top:0">
+  <h2>أسعار بسيطة، من غير مفاجآت</h2>
+  <p class="sub">ابدأ بـ 14 يوم تجربة مجانية كاملة. بعدها اختار الخطة اللي تناسبك.</p>
+  <div class="price-grid">
+    <div class="price-card">
+      <h3>أساسية</h3>
+      <div class="amount">99 <small>جنيه</small></div>
+      <div class="per">شهريًا</div>
+      <ul>
+        <li>إيصالات وعملاء ومخزون بلا حدود</li>
+        <li>حساب واحد (صاحب المحل)</li>
+        <li>لوحة المتابعة اليومية</li>
+        <li>نسخ احتياطي يومي للبيانات</li>
+      </ul>
+      <a class="btn ghost block" href="app.html#/signup">ابدأ مجانًا</a>
+    </div>
+    <div class="price-card hot">
+      <span class="flag">الأنسب للمحال</span>
+      <h3>احترافية</h3>
+      <div class="amount">199 <small>جنيه</small></div>
+      <div class="per">شهريًا</div>
+      <ul>
+        <li>كل مميزات الأساسية</li>
+        <li>حسابات موظفين غير محدودة</li>
+        <li>تنبيهات نقص المخزون</li>
+        <li>أولوية في الدعم</li>
+      </ul>
+      <a class="btn block" href="app.html#/signup">ابدأ مجانًا</a>
+    </div>
+  </div>
+</section>
+
+<section class="lp-section" id="faq" style="padding-top:0">
+  <h2>أسئلة شائعة</h2>
+  <p class="sub"></p>
+  <details class="faq-item"><summary>هل محتاج أثبت برنامج على الجهاز؟</summary><div class="a">لا. ورشتي يشتغل من المتصفح مباشرة على الموبايل أو الكمبيوتر، وتحديثاته بتوصلك تلقائيًا.</div></details>
+  <details class="faq-item"><summary>بياناتي آمنة؟</summary><div class="a">بيانات كل محل معزولة تمامًا عن باقي المحال، وكلمات السر متشفرة ولا يمكن لأي حد (حتى إحنا) قراءتها. البيانات على خوادم Supabase الأوروبية مع نسخ احتياطي يومي.</div></details>
+  <details class="faq-item"><summary>موظفي يقدروا يشوفوا كل حاجة؟</summary><div class="a">لأ، كل موظف بيشوف اللي يخصه بس. صاحب المحل بيشوف كل حاجة: الأرباح والتقارير والمخزون والفريق. الفني بيشوف ويحدث حالة الإيصالات المتعينة عليه بس. الكاشير بيفتح الإيصالات وياخد المدفوعات من غير ما يشوف التكلفة أو الأرباح. وإنت تقدر توقف حساب أي موظف في أي وقت.</div></details>
+  <details class="faq-item"><summary>لو خلصت التجربة المجانية هفقد بياناتي؟</summary><div class="a">لا. بياناتك بتفضل محفوظة، وبس بيتوقف الدخول لحد ما تفعّل اشتراكك. أول ما تدفع بترجع تلاقي كل حاجة زي ما هي.</div></details>
+  <details class="faq-item"><summary>أدفع إزاي؟</summary><div class="a">الدفع هيكون متاح أونلاين عن طريق Paymob (بطاقة أو محفظة إلكترونية). ولحد ما يتفعل، تواصل معنا وهنفعّل اشتراكك يدوي.</div></details>
+  <details class="faq-item"><summary>أقدر ألغي في أي وقت؟</summary><div class="a">أيوه. مفيش عقد ولا التزام. تقدر توقف الاشتراك في أي شهر، ودخولك بيفضل شغال لحد آخر الفترة المدفوعة.</div></details>
+</section>
+
+<section class="lp-section" style="padding-top:0;text-align:center">
+  <h2>جاهز ترتب شغل محلك؟</h2>
+  <p class="sub">افتح حسابك في دقيقة، وسجل أول إيصال النهارده.</p>
+  <a class="btn big" href="app.html#/signup">ابدأ تجربتك المجانية - 14 يوم</a>
+  <div style="margin-top:.8rem"><a class="btn outline wa-sub" hidden target="_blank" rel="noopener">أو اشترك على واتساب</a></div>
+</section>
+
+<footer class="lp-footer">
+  <b>ورشتي</b> - برنامج إدارة محال الصيانة<br>
+  <span>صُنع في مصر 🇪🇬</span>
+</footer>
+
+<script src="config.js?v=2026-11-29-6"></script>
+<script>
+(function () {
+  var cfg = window.WARSHTY_CONFIG || {};
+  if (!cfg.SUPABASE_URL) return;
+  fetch(cfg.SUPABASE_URL + '/rest/v1/rpc/get_platform_settings', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': cfg.SUPABASE_ANON_KEY,
+      'Authorization': 'Bearer ' + cfg.SUPABASE_ANON_KEY
+    },
+    body: '{}'
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    var n = d && d.subscribe_whatsapp ? String(d.subscribe_whatsapp).replace(/[^0-9]/g, '') : '';
+    if (!n) return;
+    var txt = encodeURIComponent('عايز أعرف أكتر عن اشتراك ورشتي');
+    var links = document.querySelectorAll('.wa-sub');
+    for (var i = 0; i < links.length; i++) {
+      links[i].href = 'https://wa.me/' + n + '?text=' + txt;
+      links[i].hidden = false;
+    }
+  }).catch(function () {});
+})();
+</script>
+<script src="js/i18n.js?v=2026-11-29-6"></script>
+</body>
+</html>
