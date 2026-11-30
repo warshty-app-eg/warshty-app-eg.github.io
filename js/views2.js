@@ -246,7 +246,7 @@
         <h2 style="font-size:1.05rem;margin-bottom:.3rem">اشترك أو جدد على واتساب</h2>
         <p style="color:var(--muted);font-size:.85rem;margin-bottom:.9rem">كلمنا على الرقم ده وهنفعّل اشتراكك بعد الدفع.</p>
         <div class="row" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
-          <a class="btn wa" id="subWaBtn" target="_blank" rel="noopener" href="https://wa.me/${waSub.replace(/[^0-9]/g, '')}?text=${encodeURIComponent('عايز أشترك في ورشتي - المحل: ' + ((state.shop && state.shop.name) || ''))}">واتساب الاشتراك</a>
+          <a class="btn wa" id="subWaBtn" target="_blank" rel="noopener" href="https://wa.me/${waSub.replace(/[^0-9]/g, '')}?text=${encodeURIComponent('عايز أشترك في الورشة - المحل: ' + ((state.shop && state.shop.name) || ''))}">واتساب الاشتراك</a>
           <span dir="ltr" style="font-family:monospace">${esc(waSub)}</span>
         </div>
       </div>` : '';

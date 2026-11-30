@@ -10,14 +10,14 @@
   }
 
   function render(r) {
-    document.title = 'إيصال #' + r.ticket_no + ' - ' + (r.shop.name || 'ورشتي');
+    document.title = 'إيصال #' + r.ticket_no + ' - ' + (r.shop.name || 'الورشة');
     const contact = [r.shop.phone, r.shop.address].filter(x => x && String(x).trim());
     const photos = Array.isArray(r.photos) ? r.photos : [];
     const terms = String(r.terms || '').trim();
     const paid = Number(r.paid || 0), rem = Number(r.remaining || 0);
     box.innerHTML = `
       <div class="pub-bar">
-        <span class="brand" style="display:inline-flex;align-items:center;gap:.5rem"><span style="width:26px;height:26px;border-radius:999px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block"><rect x="6.6" y="2.6" width="10.8" height="18.8" rx="2.6" fill="none" stroke="#1d4ed8" stroke-width="1.9"/><path d="M9.6 12.3l2 2 3.5-4.1" fill="none" stroke="#16a34a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span> ورشتي</span>
+        <span class="brand" style="display:inline-flex;align-items:center;gap:.5rem"><span style="width:26px;height:26px;border-radius:999px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block"><rect x="6.6" y="2.6" width="10.8" height="18.8" rx="2.6" fill="none" stroke="#1d4ed8" stroke-width="1.9"/><path d="M9.6 12.3l2 2 3.5-4.1" fill="none" stroke="#16a34a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span> الورشة</span>
         <button class="btn small" id="pPrint">🖨 طباعة</button>
       </div>
       <div class="rsheet" id="sheet">
@@ -45,7 +45,7 @@
         ${photos.length ? `<div class="rphotos">${photos.map(p => `<a href="${photoUrl(p)}" target="_blank" rel="noopener"><img src="${photoUrl(p)}" alt="صورة الجهاز" loading="lazy"></a>`).join('')}</div>` : ''}
         ${terms ? `<div class="rterms"><div class="rterms-h">الشروط والأحكام</div>${terms.split('\n').filter(x => x.trim()).map(l => `<p>${esc(l.trim())}</p>`).join('')}</div>` : ''}
         <div class="rsigs"><div>توقيع العميل</div><div>التوقيع المعتمد</div></div>
-        <div class="rfoot">تم الإصدار بواسطة ورشتي</div>
+        <div class="rfoot">تم الإصدار بواسطة الورشة</div>
       </div>`;
     document.getElementById('pPrint').onclick = () => window.print();
   }

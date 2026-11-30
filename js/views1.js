@@ -785,7 +785,7 @@
       ${photos.length ? `<div class="rphotos">${photos.map(p => `<img src="${photoUrl(p)}" alt="صورة الجهاز">`).join('')}</div>` : ''}
       ${terms ? `<div class="rterms"><div class="rterms-h">الشروط والأحكام</div>${terms.split('\n').filter(x => x.trim()).map(l => `<p>${esc(l.trim())}</p>`).join('')}</div>` : ''}
       <div class="rsigs"><div>توقيع العميل</div><div>التوقيع المعتمد</div></div>
-      <div class="rfoot">تم الإصدار بواسطة ورشتي</div>
+      <div class="rfoot">تم الإصدار بواسطة الورشة</div>
     </div>`;
   }
 

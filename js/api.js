@@ -97,7 +97,12 @@
       const n = queueCount();
       const el = document.getElementById('queueBar');
       if (el) {
-        el.innerHTML = n ? `⏳ في ${n} تعديل محفوظ على الجهاز ومستني النت يروح للسيرفر.` : '';
+        const bad = queueAll().filter(x => x.err).length;
+        el.innerHTML = n
+          ? (bad
+              ? `⚠️ في ${n} تعديل محفوظ على الجهاز، منهم ${bad} مش راضي يترفع. افتح الإيصال/الفاتورة واتأكد منه.`
+              : `⏳ في ${n} تعديل محفوظ على الجهاز ومستني النت يروح للسيرفر.`)
+          : '';
         el.style.display = n ? '' : 'none';
       }
     } catch (_) {}
@@ -138,9 +143,13 @@
     return t;
   }
 
+  let flushing = false;
   async function flushQueue() {
+    if (flushing) return { flushed: 0, conflicts: 0, left: queueCount(), busy: true };
     const q = queueAll();
     if (!q.length || (typeof navigator !== 'undefined' && navigator.onLine === false)) return { flushed: 0, conflicts: 0, left: q.length };
+    flushing = true;
+    try {
     const left = []; let flushed = 0, conflicts = 0;
     for (const item of q) {
       try {
@@ -152,11 +161,13 @@
         flushed++;
       } catch (err) {
         if (isNetErr(err)) { left.push(item); }
-        else { conflicts++; }
+        else { left.push(Object.assign({}, item, { err: String((err && err.message) || err).slice(0, 160) })); conflicts++; }
       }
     }
-    queueSave(left);
-    return { flushed: flushed, conflicts: conflicts, left: left.length };
+    const added = queueAll().filter(x => !q.some(y => y.id === x.id));
+    queueSave(left.concat(added));
+    return { flushed: flushed, conflicts: conflicts, left: left.length + added.length };
+    } finally { flushing = false; }
   }
 
   // ---- offline cache (last good data, per shop session) ----

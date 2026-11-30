@@ -44,7 +44,7 @@
     root.innerHTML = `
     <div class="main" style="margin-inline-start:0;max-width:1100px;margin:0 auto;padding:1.5rem">
       <div class="topbar">
-        <h1>🛡️ لوحة تحكم ورشتي</h1>
+        <h1>🛡️ لوحة تحكم الورشة</h1>
         <button class="btn ghost small" id="aLogout">خروج</button>
       </div>
       <div class="card" id="aList"><div class="empty">جاري التحميل...</div></div>

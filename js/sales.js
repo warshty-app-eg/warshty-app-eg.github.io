@@ -152,8 +152,8 @@
           p_note: el.querySelector('#nNote').value.trim()
         });
         if (r && r.queued) {
-          msg.innerHTML = `<div class="msg ok">${T('النت واقف، الفاتورة اتحفظت على الجهاز وهتترفع لوحدها.', 'Offline: the sale is saved on this device and will sync.')}</div>`;
-          setTimeout(() => { location.hash = '#/app/sales'; }, 1200);
+          msg.innerHTML = `<div class="msg ok">${T('النت واقف، الفاتورة اتحفظت على الجهاز وهتترفع لوحدها أول ما النت يرجع.', 'Offline: the sale is saved on this device and will sync when the connection returns.')}</div>
+            <div style="margin-top:.6rem"><a class="btn ghost" href="#/app/sales">${T('رجوع للمبيعات', 'Back to sales')}</a></div>`;
           return;
         }
         location.hash = '#/app/sales/' + r.id;
