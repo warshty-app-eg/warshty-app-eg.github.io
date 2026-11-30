@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الورشة - التطبيق</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="fonts.css?v=2026-11-30-26">
+  <link rel="stylesheet" href="styles.css?v=2026-11-30-26">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  window.APP_VERSION = '2026-11-30-26';
+  // auto cache-bust: if the deployed version differs, reload once with a fresh URL
+  try {
+    fetch('version.json?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.v || d.v === window.APP_VERSION) return;
+      var key = 'wv_' + d.v;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      var u = location.pathname + '?v=' + encodeURIComponent(d.v) + location.hash;
+      location.replace(u);
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e3a8a">
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(window.APP_VERSION || 'v1'), { scope: './' }).catch(function () {});
+  });
+})();
+</script>
+</head>
+<body>
+<div id="root"></div>
+<div id="printRoot"></div>
+<script src="config.js?v=2026-11-30-26"></script>
+<script src="js/api.js?v=2026-11-30-26"></script>
+<script src="js/auth.js?v=2026-11-30-26"></script>
+<script src="js/views1.js?v=2026-11-30-26"></script>
+<script src="js/views2.js?v=2026-11-30-26"></script>
+<script src="js/admin.js?v=2026-11-30-26"></script>
+<script src="js/accounting.js?v=1"></script>
+<script src="js/sales.js?v=1"></script>
+  <script src="js/main.js?v=2026-11-30-26"></script>
+<script src="js/i18n.js?v=2026-11-30-26"></script>
+</body>
+</html>
