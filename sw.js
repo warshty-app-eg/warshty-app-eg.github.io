@@ -1,4 +1,4 @@
-/* Warshty app-shell service worker.
+/* Al Warsha app-shell service worker.
    Version comes from the registration URL (?v=...), so a new deploy makes a new cache
    and old caches are deleted on activate. Navigation is network-first (fresh HTML wins
    when online); assets are cache-first. version.json and the Supabase API are never cached. */

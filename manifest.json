@@ -1,6 +1,6 @@
 {
-  "name": "ورشتي - إدارة محل الصيانة",
-  "short_name": "ورشتي",
+  "name": "الورشة - إدارة محل الصيانة",
+  "short_name": "الورشة",
   "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",

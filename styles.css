@@ -1,4 +1,4 @@
-/* ورشتي - shared styles */
+/* الورشة - shared styles */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
   --blue-1: #1e3a8a;
@@ -364,7 +364,7 @@ html[dir="ltr"] select { min-width: 11rem; max-width: 100%; }
 /* offline strip */
 .offline-bar{background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:12px;padding:.6rem .8rem;margin:0 0 .8rem;font-size:.86rem;line-height:1.5}
 
-/* ===== Warshty design system v2 (overrides) ===== */
+/* ===== Al Warsha design system v2 (overrides) ===== */
 :root {
   --brand-900:#10215c; --brand-800:#1e3a8a; --brand-700:#1d4ed8; --brand-600:#2563eb;
   --brand-100:#dbeafe; --brand-50:#eff6ff;
